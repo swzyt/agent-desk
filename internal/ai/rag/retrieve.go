@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"strings"
 
 	"agent-desk/internal/ai/rag/vectordb"
@@ -37,6 +38,10 @@ func (s *retrieve) RetrieveWithTrace(ctx context.Context, req RetrieveRequest) (
 		return nil, trace, nil
 	}
 
+	if os.Getenv("KNOWLEDGE_RETRIEVAL_MODE") == "bm25" {
+		results, err := searchLexical(ctx, req, retrievableKnowledgeBases)
+		return results, trace, err
+	}
 	searchResults, searchTrace, err := s.searchKnowledgeBaseVectors(ctx, req, retrievableKnowledgeBases)
 	if err != nil {
 		applySearchTrace(trace, searchTrace)
