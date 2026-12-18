@@ -3,6 +3,7 @@ package dashboard
 import (
 	"agent-desk/internal/builders"
 	"agent-desk/internal/pkg/constants"
+	"agent-desk/internal/pkg/dto/request"
 	"agent-desk/internal/pkg/dto/response"
 	"agent-desk/internal/pkg/httpx"
 	"agent-desk/internal/services"
@@ -12,6 +13,25 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/mlogclub/simple/web"
 )
+
+func KnowledgeRetrieveLogPostFeedback(ctx *gin.Context) {
+	operator, err := services.AuthService.RequirePermission(ctx, constants.PermissionKnowledgeDocumentView)
+	if err != nil {
+		httpx.WriteJSON(ctx, err)
+		return
+	}
+	req := request.CreateKnowledgeFeedbackRequest{}
+	if err := params.ReadJSON(ctx, &req); err != nil {
+		httpx.WriteJSON(ctx, err)
+		return
+	}
+	item, err := services.KnowledgeRetrieveLogService.CreateFeedback(req, operator)
+	if err != nil {
+		httpx.WriteJSON(ctx, httpx.JsonErrorMsg(ctx, "error.e0066"))
+		return
+	}
+	httpx.WriteJSON(ctx, builders.BuildKnowledgeFeedback(item))
+}
 
 func KnowledgeRetrieveLogAnyList(ctx *gin.Context) {
 	if _, err := services.AuthService.RequirePermission(ctx, constants.PermissionKnowledgeDocumentView); err != nil {

@@ -1851,6 +1851,8 @@ export type KnowledgeFAQ = {
 }
 
 export type KnowledgeSearchResult = {
+	keywords?: string[]
+	sourceTime?: string
   knowledgeBaseId: number
   chunkId: number
   documentId: number
@@ -2564,6 +2566,18 @@ export function fetchKnowledgeRetrieveLogs(query: KnowledgeRetrieveLogListQuery)
 
 export function fetchKnowledgeRetrieveLog(id: number) {
   return request<KnowledgeRetrieveLogDetail>(`/api/dashboard/knowledge-retrieve-log/${id}`)
+}
+
+export function createKnowledgeRetrieveFeedback(payload: {
+	retrieveLogId: number
+	feedbackType: number
+	feedbackReason?: string
+	remark?: string
+}) {
+	return request<void>("/api/dashboard/knowledge-retrieve-log/feedback", {
+		method: "POST",
+		body: JSON.stringify(payload),
+	})
 }
 
 export type AdminAsset = {
