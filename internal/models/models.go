@@ -7,6 +7,7 @@ import (
 
 // Models 注册所有需要迁移和代码生成的模型。
 var Models = []any{
+	&ExternalSearchPolicy{}, &ExternalSearchUsage{}, &ExternalSearchEvent{},
 	&Migration{},
 	&Organization{},
 	&OrganizationMember{},

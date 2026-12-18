@@ -43,3 +43,9 @@ TestDecode、TestProviderHTTP/brave 和 TestProviderHTTP/google 通过。TestLiv
 EXTERNAL_SEARCH_LIVE_PROVIDER=brave go test -count=1 -run '^TestLiveProvider$' ./internal/pkg/externalsearch
 EXTERNAL_SEARCH_LIVE_PROVIDER=google go test -count=1 -run '^TestLiveProvider$' ./internal/pkg/externalsearch
 ```
+
+## 第二阶段实现与验证边界
+
+已接入 Agent Loop 的知识检索后追加入口、全局到租户/团队/Agent 的策略解析、用户与场景筛选、HTTPS 域名白名单和黑名单、加权随机故障切换、日月预算条件更新、80% 阈值事件、策略版本更新和修改审计。服务端入口为 dashboard Agent 路由下的 POST /external_search，仅认证用户可调用。模型启动迁移注册了策略、使用量和事件表。
+
+`go test ./internal/ai/application/runtime ./internal/pkg/externalsearch ./internal/handlers/dashboard ./internal/repositories ./internal/models` 通过。完整 `go test ./internal/...` 受现有 web/embed.go 缺少 web/out 构建产物阻塞，需先执行前端导出或完整 Task build。真实供应商未验证，模拟 HTTP 适配器测试通过。问答入口尚未有带数据库和 provider 的完整 Docker 测试，当前实现需要后续审查配置字段在实际 Agent 组织归属模型中的接线。
