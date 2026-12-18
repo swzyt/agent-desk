@@ -31,6 +31,15 @@ type lexicalCorpus struct {
 
 var lexicalBases sync.Map
 
+func lexicalMode() bool {
+	return os.Getenv("KNOWLEDGE_RETRIEVAL_MODE") == "bm25"
+}
+
+func refreshLexical(ctx context.Context, base models.KnowledgeBase) error {
+	_, err := searchLexical(ctx, RetrieveRequest{}, []models.KnowledgeBase{base})
+	return err
+}
+
 func searchLexical(ctx context.Context, req RetrieveRequest, bases []models.KnowledgeBase) ([]RetrieveResult, error) {
 	var results []RetrieveResult
 	k1, err := strconv.ParseFloat(os.Getenv("BM25_K1"), 64)

@@ -72,6 +72,12 @@ func (s *index) IndexDocument(ctx context.Context, document models.KnowledgeDocu
 	if err != nil {
 		return fail(err)
 	}
+	if lexicalMode() {
+		if err := refreshLexical(ctx, *knowledgeBase); err != nil {
+			return fail(err)
+		}
+		return s.markDocumentIndexIndexed(document.ID)
+	}
 	vectors, chunkCount, err := s.runDocumentIndex(ctx, document, *knowledgeBase)
 	if err != nil {
 		return fail(err)
@@ -108,6 +114,12 @@ func (s *index) IndexFAQByID(ctx context.Context, faqID int64) error {
 	knowledgeBase, err := s.loadFAQKnowledgeBase(*faq)
 	if err != nil {
 		return fail(err)
+	}
+	if lexicalMode() {
+		if err := refreshLexical(ctx, *knowledgeBase); err != nil {
+			return fail(err)
+		}
+		return s.markFAQIndexIndexed(faq.ID)
 	}
 	if err := s.runFAQIndex(ctx, *faq, *knowledgeBase); err != nil {
 		return fail(err)
@@ -227,6 +239,11 @@ func (s *index) RebuildKnowledgeBaseIndex(ctx context.Context, knowledgeBaseID i
 	knowledgeBase := repositories.KnowledgeBaseRepository.Get(sqls.DB(), knowledgeBaseID)
 	if knowledgeBase == nil {
 		return fmt.Errorf("knowledge base not found: %d", knowledgeBaseID)
+	}
+
+	if lexicalMode() {
+		lexicalBases.Delete(knowledgeBaseID)
+		return refreshLexical(ctx, *knowledgeBase)
 	}
 
 	if err := s.resetKnowledgeBaseIndexStorage(ctx, knowledgeBaseID); err != nil {
