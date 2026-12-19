@@ -546,3 +546,7 @@ tool.graph.prepareTicketDraft.param.issue: "用户正在遇到的问题或报错
 tool.graph.prepareTicketDraft.param.impact: "影响范围，例如无法登录、无法下单或业务中断。"
 tool.graph.prepareTicketDraft.param.expectedOutcome: "用户期望的处理结果或诉求。"
 tool.graph.prepareTicketDraft.param.currentAttempt: "当前已尝试过的处理步骤，可选。"
+search.invalid: "请检查搜索配置和配置版本。"
+search.forbidden: "你没有修改此搜索策略的权限。"
+search.sources: "外部参考资料（请与内部答案核对）"
+search.unavailable: "暂时无法提供外部参考资料。"

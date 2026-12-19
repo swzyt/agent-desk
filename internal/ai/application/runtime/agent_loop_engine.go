@@ -107,6 +107,15 @@ func (e *AgentLoopEngine) Run(ctx context.Context, req RunInput) (*RunResult, er
 		_, _ = writeAgentLoopRun(req, startedAt, nil, turn.UserPrompt, turn.HistoryCount, turn.RetrieverCount, turn.RetrieveErr, state.SkillContext, turn.ResponsePolicy, toolCalls, err, false, state.WorkflowSteps)
 		return nil, err
 	}
+	scene := ""
+	if agentLoopToolCallCount(toolCalls, toolx.BuiltinKnowledgeRetrieve.Code) > 0 {
+		scene = "retrieval"
+	} else if turn.RetrieverCount > 0 && turn.RetrieveErr == nil {
+		scene = "qa"
+	}
+	if !handoffRequested && state.WorkflowRunID == 0 && scene != "" {
+		result.Content = svc.AppendExternalSearch(ctx, req.AIAgent.ID, req.Conversation.CustomerID, scene, req.UserMessage.Content, result.Content)
+	}
 	runID, recordErr := writeAgentLoopRun(req, startedAt, result, turn.UserPrompt, turn.HistoryCount, turn.RetrieverCount, turn.RetrieveErr, state.SkillContext, turn.ResponsePolicy, toolCalls, nil, false, state.WorkflowSteps)
 	if recordErr != nil {
 		return nil, recordErr
