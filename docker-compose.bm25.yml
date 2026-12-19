@@ -1,0 +1,13 @@
+name: agent-desk-bm25
+services:
+  agent-desk:
+    image: agent-desk-bm25:local
+    ports: !override
+      - "127.0.0.1:${BM25_PORT:-18083}:8083"
+    environment:
+      KNOWLEDGE_RETRIEVAL_MODE: bm25
+      BM25_K1: "${BM25_K1:-1.2}"
+      BM25_B: "${BM25_B:-0.75}"
+      BM25_SYNONYMS: "${BM25_SYNONYMS:-}"
+  qdrant:
+    ports: !reset []

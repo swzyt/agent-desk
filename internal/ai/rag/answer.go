@@ -36,6 +36,7 @@ func (s *answer) DebugSearch(ctx context.Context, req request.KnowledgeSearchReq
 	respResults := make([]response.KnowledgeSearchResult, 0, len(results))
 	for _, item := range results {
 		respResults = append(respResults, response.KnowledgeSearchResult{
+			Keywords: item.Keywords, SourceTime: item.SourceTime,
 			KnowledgeBaseID: item.KnowledgeBaseID,
 			ChunkID:         item.ChunkID,
 			DocumentID:      item.DocumentID,
@@ -87,6 +88,7 @@ func (s *answer) DebugAnswer(ctx context.Context, req request.KnowledgeAnswerReq
 			topScore = score
 		}
 		hits = append(hits, response.KnowledgeSearchResult{
+			Keywords: item.Keywords, SourceTime: item.SourceTime,
 			KnowledgeBaseID: item.KnowledgeBaseID,
 			ChunkID:         item.ChunkID,
 			DocumentID:      item.DocumentID,
@@ -213,6 +215,7 @@ func buildContextHits(results []RetrieveResult) []response.KnowledgeSearchResult
 	hits := make([]response.KnowledgeSearchResult, 0, len(results))
 	for _, item := range results {
 		hits = append(hits, response.KnowledgeSearchResult{
+			Keywords: item.Keywords, SourceTime: item.SourceTime,
 			KnowledgeBaseID: item.KnowledgeBaseID,
 			ChunkID:         item.ChunkID,
 			DocumentID:      item.DocumentID,
