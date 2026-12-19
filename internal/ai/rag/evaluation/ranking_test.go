@@ -19,7 +19,7 @@ func TestDocumentAndFaqAreSeparateTargets(t *testing.T) {
 }
 
 func TestFailedCasesAndPendingReview(t *testing.T) {
-	got := Summarize([]Observation{{Positive: true, Ranking: Ranking{HitAt3: true, HitAt5: true, ReciprocalRankAt5: 1, NDCGAt5: 1}}, {Positive: true, Failed: true}, {Failed: true, Empty: true, Fallback: true}})
+	got := Summarize([]Observation{{Positive: true}, {ReviewStatus: "confirmed", Positive: true, Ranking: Ranking{HitAt3: true, HitAt5: true, ReciprocalRankAt5: 1, NDCGAt5: 1}}, {ReviewStatus: "confirmed", Positive: true, Failed: true}, {ReviewStatus: "confirmed", Failed: true, Empty: true, Fallback: true}})
 	if got.Recall5 != (Ratio{1, 2}) || got.MRR5 != .5 || got.NegativeEmptyCorrect != (Ratio{0, 1}) || got.Pending != 1 {
 		t.Fatal(got)
 	}

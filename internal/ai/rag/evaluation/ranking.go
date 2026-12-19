@@ -4,18 +4,22 @@ package evaluation
 import "math"
 
 type Targets struct {
-	ChunkIDs    []int64
-	DocumentIDs []int64
-	FaqIDs      []int64
+	ChunkIDs    []int64 `json:"chunkIDs"`
+	DocumentIDs []int64 `json:"documentIDs"`
+	FaqIDs      []int64 `json:"faqIDs"`
 }
 
 type Hit struct {
-	ChunkID, DocumentID, FaqID int64
+	ChunkID    int64 `json:"chunkID"`
+	DocumentID int64 `json:"documentID"`
+	FaqID      int64 `json:"faqID"`
 }
 
 type Ranking struct {
-	HitAt3, HitAt5             bool
-	ReciprocalRankAt5, NDCGAt5 float64
+	HitAt3            bool    `json:"hitAt3"`
+	HitAt5            bool    `json:"hitAt5"`
+	ReciprocalRankAt5 float64 `json:"reciprocalRankAt5"`
+	NDCGAt5           float64 `json:"ndcgAt5"`
 }
 
 // Score uses distinct labeled targets for binary gains. When chunks are

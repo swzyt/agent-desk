@@ -377,6 +377,7 @@ func registerDashboardKnowledgeBaseRoutes(group *gin.RouterGroup) {
 	group.POST("/:id/evaluation/run/create", dashboard.KnowledgeEvalPostRun)
 	group.GET("/:id/evaluation/summary", dashboard.KnowledgeEvalGetSummary)
 	group.GET("/:id/evaluation/run/:run/detail", dashboard.KnowledgeEvalGetDetail)
+	group.POST("/:id/evaluation/run/:run/review", dashboard.KnowledgeEvalPostReview)
 	group.POST("/:id/evaluation/run/:run/export", dashboard.KnowledgeEvalPostExport)
 	group.GET("/:id/evaluation/export/:export/download", dashboard.KnowledgeEvalGetDownload)
 	group.POST("/:id/evaluation/sample/create", dashboard.KnowledgeEvalPostSample)

@@ -134,3 +134,20 @@ func KnowledgeEvalGetDownload(ctx *gin.Context) {
 	ctx.Header("Content-Disposition", "attachment; filename=retrieval-evaluation.csv")
 	ctx.Data(200, "text/csv; charset=utf-8", []byte(result))
 }
+
+func KnowledgeEvalPostReview(ctx *gin.Context) {
+	base, ok := httpx.GetPathInt64(ctx, "id")
+	if !ok {
+		return
+	}
+	run, ok := httpx.GetPathInt64(ctx, "run")
+	if !ok {
+		return
+	}
+	var review request.EvaluationReview
+	if err := params.ReadJSON(ctx, &review); err != nil {
+		httpx.WriteJSON(ctx, err)
+		return
+	}
+	httpx.WriteJSON(ctx, services.ReviewEvaluation(services.AuthService.GetAuthPrincipal(ctx), base, run, review))
+}
