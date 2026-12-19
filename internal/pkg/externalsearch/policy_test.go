@@ -2,6 +2,13 @@ package externalsearch
 
 import "testing"
 
+func TestDefaultPolicyIsDisabled(t *testing.T) {
+	got := Resolve(7, "qa")
+	if got.Enabled || got.Query("public") != "" || len(got.Order()) != 0 {
+		t.Fatal("default policy must make zero outbound requests")
+	}
+}
+
 func TestResolveAgentOverridesAndTenantForceDisable(t *testing.T) {
 	tenantEnabled := true
 	agentEnabled := false

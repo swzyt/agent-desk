@@ -5,6 +5,7 @@ import (
 	"agent-desk/internal/pkg/config"
 	"agent-desk/internal/pkg/dto"
 	"agent-desk/internal/pkg/enums"
+	"agent-desk/internal/pkg/i18nx"
 	"agent-desk/internal/pkg/openidentity"
 	"agent-desk/internal/services"
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -62,10 +64,17 @@ func TestExternalSearchHTTPAnswer(t *testing.T) {
 	if err := db.AutoMigrate(models.Models...); err != nil {
 		t.Fatal(err)
 	}
+	var calls atomic.Int32
+	var fail atomic.Bool
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/res/v1/web/search":
+			calls.Add(1)
+			if fail.Load() {
+				http.Error(w, "offline", 503)
+				return
+			}
 			if r.Header.Get("X-Subscription-Token") != "fixture" || r.URL.Query().Get("q") != "public" {
 				t.Error("incorrect search request")
 			}
@@ -118,7 +127,7 @@ func TestExternalSearchHTTPAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	create(&models.ExternalSearchPolicy{Scope: "agent", ScopeID: agent.ID, TenantID: 2, Document: fmt.Sprintf(`{"enabled":true,"allowed_users":[%d],"public_keywords":["public"],"providers":[{"name":"brave","price_per_query":2,"weight":1}]}`, conv.CustomerID)})
+	policy := models.ExternalSearchPolicy{Scope: "agent", ScopeID: agent.ID, TenantID: 2, Document: fmt.Sprintf(`{"enabled":true,"allowed_users":[%d],"public_keywords":["public"],"providers":[{"name":"brave","price_per_query":2,"weight":1}]}`, conv.CustomerID)}
 	app, err := NewServer()
 	if err != nil {
 		t.Fatal(err)
@@ -127,7 +136,7 @@ func TestExternalSearchHTTPAnswer(t *testing.T) {
 	defer server.Close()
 	send := func(token string) bool {
 		t.Helper()
-		r, err := http.NewRequest("POST", server.URL+"/api/message/send", strings.NewReader(fmt.Sprintf(`{"conversationId":%d,"content":"private public","messageType":"text"}`, conv.ID)))
+		r, err := http.NewRequest("POST", server.URL+"/api/message/send", strings.NewReader(fmt.Sprintf(`{"conversationId":%d,"content":"private public","messageType":"text","clientMsgId":"qa-%d"}`, conv.ID, time.Now().UnixNano())))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -150,36 +159,57 @@ func TestExternalSearchHTTPAnswer(t *testing.T) {
 
 		return result.Success
 	}
-	if send("") || !send(session.CustomerSessionToken) {
+	if send("") {
 		t.Fatal("unexpected message authorization result")
 	}
-	for end := time.Now().Add(6 * time.Second); time.Now().Before(end); {
-		var reply models.Message
-		if err := db.Where("conversation_id = ? AND sender_type = ?", conv.ID, enums.IMSenderTypeAI).Limit(1).Find(&reply).Error; err != nil {
-			t.Fatal(err)
+	var lastID int64
+	check := func(want string, count int32) {
+		t.Helper()
+		if !send(session.CustomerSessionToken) {
+			t.Fatal("send failed")
 		}
-		if reply.ID != 0 {
-			if !strings.Contains(reply.Content, "Internal answer") || !strings.Contains(reply.Content, "https://example.org/docs") {
-				t.Fatalf("answer: %q", reply.Content)
-			}
-			list, err := http.NewRequest("GET", fmt.Sprintf("%s/api/message/list?conversationId=%d", server.URL, conv.ID), nil)
-			if err != nil {
+		for end := time.Now().Add(6 * time.Second); time.Now().Before(end); {
+			var reply models.Message
+			if err := db.Where("conversation_id = ? AND sender_type = ? AND id > ?", conv.ID, enums.IMSenderTypeAI, lastID).Limit(1).Find(&reply).Error; err != nil {
 				t.Fatal(err)
 			}
-			list.Header.Set("Authorization", "Bearer "+session.CustomerSessionToken)
-			list.Header.Set("X-Channel-ID", channel.ChannelID)
-			response, err := server.Client().Do(list)
-			if err != nil {
-				t.Fatal(err)
+			if reply.ID != 0 {
+				lastID = reply.ID
+				if reply.Content != want || calls.Load() != count {
+					t.Fatalf("answer: %q", reply.Content)
+				}
+				list, err := http.NewRequest("GET", fmt.Sprintf("%s/api/message/list?conversationId=%d", server.URL, conv.ID), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				list.Header.Set("Authorization", "Bearer "+session.CustomerSessionToken)
+				list.Header.Set("X-Channel-ID", channel.ChannelID)
+				response, err := server.Client().Do(list)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer response.Body.Close()
+				body, err := io.ReadAll(response.Body)
+				if err != nil || !strings.Contains(string(body), "Internal answer") {
+					t.Fatalf("missing source in customer message list: %v", err)
+				}
+				return
 			}
-			defer response.Body.Close()
-			body, err := io.ReadAll(response.Body)
-			if err != nil || !strings.Contains(string(body), "https://example.org/docs") {
-				t.Fatalf("missing source in customer message list: %v", err)
-			}
-			return
+			time.Sleep(20 * time.Millisecond)
 		}
-		time.Sleep(20 * time.Millisecond)
+		t.Fatal("AI reply did not arrive")
 	}
-	t.Fatal("AI reply did not arrive")
+	check("Internal answer", 0)
+	other := policy
+	other.ScopeID = agent.ID + 1
+	create(&other)
+	check("Internal answer", 0)
+	create(&policy)
+	check("Internal answer\n\n"+i18nx.T(nil, "search.sources")+"\nSource\nhttps://example.org/docs\nEvidence", 1)
+	fail.Store(true)
+	check("Internal answer\n\n"+i18nx.T(nil, "search.unavailable"), 2)
+	var event models.ExternalSearchEvent
+	if err := db.Where("agent_id = ? AND code = ?", agent.ID, "provider_failed").First(&event).Error; err != nil || event.Provider != "brave" || event.Cost != 2 {
+		t.Fatalf("failure audit: %+v %v", event, err)
+	}
 }

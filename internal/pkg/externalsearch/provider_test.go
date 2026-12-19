@@ -67,6 +67,20 @@ func TestProviderHTTP(t *testing.T) {
 	}
 }
 
+type statusTransport struct{ status int }
+
+func (t statusTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: t.status, Body: http.NoBody, Header: make(http.Header), Request: r}, nil
+}
+
+func TestProviderFailureReturnsStableError(t *testing.T) {
+	t.Setenv("EXTERNAL_SEARCH_BRAVE_KEY", "fixture")
+	_, err := search(t.Context(), &http.Client{Transport: statusTransport{status: http.StatusServiceUnavailable}}, "brave", "public")
+	if err == nil || err.Error() != "provider_failed" {
+		t.Fatalf("expected provider_failed, got %v", err)
+	}
+}
+
 func TestLiveProvider(t *testing.T) {
 	provider := os.Getenv("EXTERNAL_SEARCH_LIVE_PROVIDER")
 	if provider == "" {
