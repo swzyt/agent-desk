@@ -19,7 +19,7 @@ type Budget struct {
 type Policy struct {
 	Enabled        *bool      `json:"enabled,omitempty"`
 	ForceDisabled  bool       `json:"force_disabled,omitempty"`
-	Providers      []Provider `json:"providers,omitempty"`
+	Providers      []Provider `json:"providers"`
 	MaxQueries     *int       `json:"max_queries_per_response,omitempty"`
 	AllowedDomains []string   `json:"allowed_domains"`
 	BlockedDomains []string   `json:"blocked_domains"`

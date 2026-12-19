@@ -1020,6 +1020,35 @@ export function fetchAIAgent(id: number) {
   return request<AIAgent>(`/api/dashboard/ai-agent/${id}`)
 }
 
+export type AIAgentExternalSearchSettings = {
+  scope: string
+  scope_id: number
+  tenant_id: number
+  team_id: number
+  owner_id: number
+  version: number
+  configured: boolean
+  can_edit: boolean
+  external_search: {
+    enabled?: boolean
+    force_disabled?: boolean
+    providers: { name: string; weight: number; price_per_query: number }[]
+    max_queries_per_response?: number
+    allowed_domains: string[]
+    blocked_domains: string[]
+    allowed_users: number[]
+    allowed_scenes: string[]
+    public_keywords: string[]
+    budget: { daily?: number; monthly?: number }
+  }
+}
+
+export function fetchAIAgentExternalSearch(agentId: number) {
+  return request<AIAgentExternalSearchSettings>(
+    `/api/dashboard/ai-agent/external_search?agent_id=${agentId}`
+  )
+}
+
 export function createAIAgent(payload: CreateAIAgentPayload) {
   return request<AIAgent>("/api/dashboard/ai-agent/create", {
     method: "POST",

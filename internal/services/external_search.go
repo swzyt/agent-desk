@@ -222,3 +222,38 @@ func AppendExternalSearch(ctx context.Context, agent, user int64, scene, message
 	}
 	return answer + "\n\n" + i18nx.T(nil, "search.unavailable")
 }
+
+// AgentSearchSettings returns local overrides for editing. Nil fields inherit
+// the parent policy and must survive an edit without becoming explicit values.
+type AgentSearchSettings struct {
+	request.SearchPolicyUpdate
+	Configured bool `json:"configured"`
+	CanEdit    bool `json:"can_edit"`
+}
+
+func ReadAgentSearchSettings(operator *dto.AuthPrincipal, id int64) (*AgentSearchSettings, error) {
+	db := sqls.DB()
+	row, err := repositories.SearchPolicy(db, "agent", id)
+	if err != nil {
+		return nil, errorsx.InvalidParamI18n("search.invalid")
+	}
+	admin := slices.Contains(operator.Roles, constants.RoleCodeAdmin) || slices.Contains(operator.Roles, constants.RoleCodeSuperAdmin)
+	owner := row.OwnerID > 0 && row.OwnerID == operator.UserID
+	if !admin && !owner {
+		if row.TenantID <= 0 || !slices.Contains(operator.Permissions, constants.PermissionAIAgentView.Code) {
+			return nil, errorsx.ForbiddenI18n("search.forbidden")
+		}
+		member := repositories.OrganizationMemberRepository.GetByOrgAndUser(db, row.TenantID, operator.UserID)
+		if member == nil || member.Status != enums.StatusOk {
+			return nil, errorsx.ForbiddenI18n("search.forbidden")
+		}
+	}
+	if repositories.AIAgentRepository.Get(db, id) == nil {
+		return nil, errorsx.InvalidParamI18n("search.invalid")
+	}
+	result := &AgentSearchSettings{Configured: row.Scope != "", CanEdit: admin || owner, SearchPolicyUpdate: request.SearchPolicyUpdate{Scope: "agent", ScopeID: id, TenantID: row.TenantID, OwnerID: row.OwnerID, TeamID: row.TeamID, Version: row.Version}}
+	if result.Configured && json.Unmarshal([]byte(row.Document), &result.Policy) != nil {
+		return nil, errorsx.InvalidParamI18n("search.invalid")
+	}
+	return result, nil
+}
