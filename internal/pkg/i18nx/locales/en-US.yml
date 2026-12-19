@@ -546,3 +546,6 @@ tool.graph.prepareTicketDraft.param.issue: "The issue or error message the user 
 tool.graph.prepareTicketDraft.param.impact: "Impact scope, such as unable to sign in, unable to place an order, or business interruption."
 tool.graph.prepareTicketDraft.param.expectedOutcome: "The user's expected outcome or request."
 tool.graph.prepareTicketDraft.param.currentAttempt: "Current attempted troubleshooting steps. Optional."
+
+error.knowledgeFeedback.invalid: "Invalid feedback."
+error.knowledgeFeedback.saveFailed: "Unable to save feedback for this retrieval."

@@ -27,7 +27,7 @@ func KnowledgeRetrieveLogPostFeedback(ctx *gin.Context) {
 	}
 	item, err := services.KnowledgeRetrieveLogService.CreateFeedback(req, operator)
 	if err != nil {
-		httpx.WriteJSON(ctx, httpx.JsonErrorMsg(ctx, "error.e0066"))
+		httpx.WriteJSON(ctx, err)
 		return
 	}
 	httpx.WriteJSON(ctx, builders.BuildKnowledgeFeedback(item))

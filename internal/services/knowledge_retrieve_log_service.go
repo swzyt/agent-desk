@@ -5,7 +5,8 @@ import (
 	"agent-desk/internal/pkg/dto"
 	"agent-desk/internal/pkg/dto/request"
 	"agent-desk/internal/pkg/enums"
-	"fmt"
+	"agent-desk/internal/pkg/errorsx"
+	"agent-desk/internal/repositories"
 	"time"
 
 	"agent-desk/internal/pkg/httpx/params"
@@ -53,14 +54,10 @@ func (s *knowledgeRetrieveLogService) FindHitsByRetrieveLogID(retrieveLogID int6
 
 func (s *knowledgeRetrieveLogService) CreateFeedback(req request.CreateKnowledgeFeedbackRequest, operator *dto.AuthPrincipal) (*models.KnowledgeFeedback, error) {
 	if req.RetrieveLogID <= 0 || req.FeedbackType < int(enums.KnowledgeFeedbackTypeLike) || req.FeedbackType > int(enums.KnowledgeFeedbackTypeOther) {
-		return nil, fmt.Errorf("invalid knowledge feedback")
+		return nil, errorsx.InvalidParamI18n("error.knowledgeFeedback.invalid")
 	}
 	if operator == nil {
-		return nil, fmt.Errorf("operator is required")
-	}
-	logItem := s.Get(req.RetrieveLogID)
-	if logItem == nil {
-		return nil, fmt.Errorf("retrieve log not found")
+		return nil, errorsx.UnauthorizedI18n("error.auth.expired")
 	}
 	item := &models.KnowledgeFeedback{
 		RetrieveLogID:  req.RetrieveLogID,
@@ -70,8 +67,11 @@ func (s *knowledgeRetrieveLogService) CreateFeedback(req request.CreateKnowledge
 		Remark:         req.Remark,
 		CreatedAt:      time.Now(),
 	}
-	if err := sqls.DB().Create(item).Error; err != nil {
-		return nil, err
+	err := sqls.WithTransaction(func(ctx *sqls.TxContext) error {
+		return repositories.SaveKnowledgeFeedback(ctx.Tx, item)
+	})
+	if err != nil {
+		return nil, errorsx.BusinessErrorI18n(500, "error.knowledgeFeedback.saveFailed")
 	}
 	return item, nil
 }

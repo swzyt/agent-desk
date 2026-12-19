@@ -546,3 +546,6 @@ tool.graph.prepareTicketDraft.param.issue: "用户正在遇到的问题或报错
 tool.graph.prepareTicketDraft.param.impact: "影响范围，例如无法登录、无法下单或业务中断。"
 tool.graph.prepareTicketDraft.param.expectedOutcome: "用户期望的处理结果或诉求。"
 tool.graph.prepareTicketDraft.param.currentAttempt: "当前已尝试过的处理步骤，可选。"
+
+error.knowledgeFeedback.invalid: "反馈参数无效。"
+error.knowledgeFeedback.saveFailed: "无法保存此检索记录的反馈。"
