@@ -14,6 +14,7 @@ import (
 	"agent-desk/internal/pkg/constants"
 	"agent-desk/internal/pkg/dto"
 	"agent-desk/internal/pkg/dto/request"
+	"agent-desk/internal/pkg/enums"
 	"agent-desk/internal/pkg/errorsx"
 	"agent-desk/internal/pkg/externalsearch"
 	"agent-desk/internal/pkg/i18nx"
@@ -52,6 +53,10 @@ func SaveExternalSearchPolicy(operator *dto.AuthPrincipal, r request.SearchPolic
 		}
 		admin := slices.Contains(operator.Roles, constants.RoleCodeAdmin) || slices.Contains(operator.Roles, constants.RoleCodeSuperAdmin)
 		owner := old.OwnerID == operator.UserID && old.OwnerID > 0 && old.Scope != "global"
+		if !admin && r.Scope == "tenant" {
+			member := repositories.OrganizationMemberRepository.GetByOrgAndUser(tx.Tx, r.ScopeID, operator.UserID)
+			owner = member != nil && member.Status == enums.StatusOk && member.Role == "OWNER"
+		}
 		if !admin && (!owner || r.OwnerID != old.OwnerID || r.TenantID != old.TenantID || r.TeamID != old.TeamID || old.Scope == "" || !samePrices(old.Document, r.Policy)) {
 			return errorsx.ForbiddenI18n("search.forbidden")
 		}
@@ -167,9 +172,19 @@ func AppendExternalSearch(ctx context.Context, agent, user int64, scene, message
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	for i, p := range policy.Order() {
-		if i >= policy.MaxQueries {
+	sent := 0
+	for _, p := range policy.Order() {
+		if sent >= policy.MaxQueries || ctx.Err() != nil {
 			break
+		}
+		event := models.ExternalSearchEvent{AgentID: agent, TenantID: binding.TenantID, Provider: p.Name}
+		if !externalsearch.Configured(p.Name) {
+			event.Code = "provider_unconfigured"
+			if err := db.Create(&event).Error; err != nil {
+				slog.Error("external search audit insert failed", "agent_id", agent)
+				break
+			}
+			continue
 		}
 		attempt, err := reserveSearch(agent, binding.TenantID, p, policy.Budget, tenantBudget)
 		if err != nil {
@@ -177,9 +192,13 @@ func AppendExternalSearch(ctx context.Context, agent, user int64, scene, message
 			if errors.Is(err, quotaExceeded) {
 				code = quotaExceeded.Error()
 			}
-			db.Create(&models.ExternalSearchEvent{AgentID: agent, TenantID: binding.TenantID, Provider: p.Name, Code: code})
+			event.Code = code
+			if err := db.Create(&event).Error; err != nil {
+				slog.Error("external search audit insert failed", "agent_id", agent)
+			}
 			break
 		}
+		sent++
 		hits, err := externalsearch.Search(ctx, p.Name, query)
 		code := "success"
 		if err != nil {

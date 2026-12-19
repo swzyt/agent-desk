@@ -20,6 +20,16 @@ var client = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
+func Configured(provider string) bool {
+	switch provider {
+	case "brave":
+		return os.Getenv("EXTERNAL_SEARCH_BRAVE_KEY") != ""
+	case "google":
+		return os.Getenv("EXTERNAL_SEARCH_GOOGLE_KEY") != "" && os.Getenv("EXTERNAL_SEARCH_GOOGLE_ENGINE") != ""
+	}
+	return false
+}
+
 // Search sends only the supplied public keywords to a fixed provider endpoint.
 // The caller owns authorization, privacy screening and quota reservation.
 func Search(ctx context.Context, provider, keywords string) ([]Result, error) {
