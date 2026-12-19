@@ -46,6 +46,26 @@ EXTERNAL_SEARCH_LIVE_PROVIDER=google go test -count=1 -run '^TestLiveProvider$' 
 
 ## 第二阶段实现与验证边界
 
+## Docker 端到端证据（2026-12-19）
+
+提交 `6993b646` 的 HTTP 测试使用可控回环搜索服务和本地 OpenAI 兼容服务，覆盖配置入库、Agent 发布快照、客户会话、HTTP `/api/message/send`、异步 Agent 回复、内部答案与外部来源拼接、消息列表溯源。
+
+```sh
+touch web/out/.gitkeep
+go test ./internal/bootstrap -run TestExternalSearchHTTPAnswer -count=1
+```
+
+结果为 PASS。`web/out/.gitkeep` 仅为本地临时 embed 占位文件，未提交，真实前端导出仍需 `cd web && pnpm build`。
+
+MySQL 8.4 并发预算测试使用隔离容器，验证 32 个并发请求中 8 个成功、24 个额度耗尽、8 次 provider 调用、四条日/月使用量记录各达到 16，审计事件同步记录：
+
+```sh
+docker run -d --rm --name croaker-search-mysql -e MYSQL_ROOT_PASSWORD=rootpass -e MYSQL_DATABASE=croaker -e MYSQL_USER=test -e MYSQL_PASSWORD=testpass -p 13306:3306 mysql:8.4
+EXTERNAL_SEARCH_TEST_MYSQL_DSN='test:testpass@tcp(127.0.0.1:13306)/croaker?parseTime=true' go test ./internal/services -run TestExternalSearchMySQLConcurrentAnswers -count=1
+docker rm -f croaker-search-mysql
+```
+
+结果为 PASS。以上均为模拟 provider 结果，未接触真实供应商凭据。真实验证命令为 `EXTERNAL_SEARCH_LIVE_PROVIDER=brave go test -count=1 -run '^TestLiveProvider$' ./internal/pkg/externalsearch`，当前凭据缺失，未执行。
 已接入 Agent Loop 的知识检索后追加入口、全局到租户/团队/Agent 的策略解析、用户与场景筛选、HTTPS 域名白名单和黑名单、加权随机故障切换、日月预算条件更新、80% 阈值事件、策略版本更新和修改审计。服务端入口为 dashboard Agent 路由下的 POST /external_search，仅认证用户可调用。模型启动迁移注册了策略、使用量和事件表。
 
 `go test ./internal/ai/application/runtime ./internal/pkg/externalsearch ./internal/handlers/dashboard ./internal/repositories ./internal/models` 通过。完整 `go test ./internal/...` 受现有 web/embed.go 缺少 web/out 构建产物阻塞，需先执行前端导出或完整 Task build。真实供应商未验证，模拟 HTTP 适配器测试通过。问答入口尚未有带数据库和 provider 的完整 Docker 测试，当前实现需要后续审查配置字段在实际 Agent 组织归属模型中的接线。
