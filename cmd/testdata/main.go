@@ -7,6 +7,7 @@ import (
 	"agent-desk/cmd/testdata/channel"
 	"agent-desk/cmd/testdata/kb"
 	"agent-desk/cmd/testdata/quickreply"
+	"agent-desk/cmd/testdata/rageval"
 	"agent-desk/cmd/testdata/seedlang"
 	"agent-desk/cmd/testdata/skill"
 	"agent-desk/cmd/testdata/tag"
@@ -87,6 +88,10 @@ func run() error {
 		slog.Int("createdFAQs", kbResult.CreatedFAQs),
 		slog.Int("updatedFAQs", kbResult.UpdatedFAQs),
 	)
+	if err := rageval.Init(kbResult.FAQKnowledgeBaseID, lang); err != nil {
+		return fmt.Errorf("init retrieval evaluation samples failed: %w", err)
+	}
+	slog.Info("retrieval evaluation samples init success")
 
 	skillResult, err := skill.Init(lang)
 	if err != nil {

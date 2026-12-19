@@ -2083,7 +2083,7 @@
     "resumeCompleted": "已恢复完成",
     "resumeReply": "恢复回复"
   },
-  "knowledge": {
+  "knowledge":   {
     "document": "文档",
     "faq": "FAQ",
     "retrieveLogs": "检索日志",
@@ -2405,7 +2405,30 @@
     "debugAnswer": "调试问答",
     "answerResult": "回答结果",
     "searchHits": "检索命中",
-    "hitsSummary": "命中 {count} 条 · {latency}ms"
+    "hitsSummary": "命中 {count} 条 · {latency}ms",
+    "evaluation": "检索评估",
+    "evaluationRun": "运行评估",
+    "evaluationRefresh": "刷新评估",
+    "evaluationCases": "评估样本",
+    "evaluationNoRuns": "暂无评估运行记录",
+    "evaluationNoCases": "没有样本。请先通过 API 添加样本。",
+    "evaluationStart": "运行评估",
+    "evaluationRunning": "正在运行…",
+    "evaluationRunSuccess": "评估运行已完成",
+    "evaluationRunFailed": "运行评估失败",
+    "evaluationLoadFailed": "加载评估记录失败",
+    "evaluationDetails": "查看详情",
+    "evaluationExport": "生成 CSV",
+    "evaluationExporting": "正在生成…",
+    "evaluationExportFailed": "生成评估导出失败",
+    "evaluationQuestion": "问题",
+    "evaluationExpected": "期望答案",
+    "evaluationAnswer": "模型答案",
+    "evaluationHit5": "Hit@5",
+    "evaluationFailed": "失败",
+    "evaluationCasesCount": "{count} 个样本",
+    "evaluationStatus": "状态",
+    "evaluationDate": "开始时间"
   },
   "scaffold": {
     "moduleBoard": "模块推进看板",

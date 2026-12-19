@@ -23,6 +23,7 @@ import { DebugPanel } from "../_components/debug-panel"
 import { DocumentList, type DocumentListActionState } from "../_components/document-list"
 import { FAQList, type FAQListActionState } from "../_components/faq-list"
 import { RetrieveLogList } from "../_components/retrieve-log-list"
+import { KnowledgeEvaluationPanel } from "../_components/knowledge-evaluation-panel"
 
 export default function KnowledgeBaseDetailPage() {
   const t = useI18n()
@@ -143,6 +144,7 @@ export default function KnowledgeBaseDetailPage() {
             <TabsTrigger value="retrieveLogs">
               {t("knowledge.retrieveLogs")}
             </TabsTrigger>
+            <TabsTrigger value="evaluation">{t("knowledge.evaluation")}</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="documents" className="min-h-0 flex-1">
@@ -150,6 +152,9 @@ export default function KnowledgeBaseDetailPage() {
         </TabsContent>
         <TabsContent value="retrieveLogs" className="min-h-0 flex-1">
           <RetrieveLogList knowledgeBaseId={knowledgeBase?.id ?? null} />
+        </TabsContent>
+        <TabsContent value="evaluation" className="min-h-0 flex-1 overflow-auto">
+          <KnowledgeEvaluationPanel knowledgeBaseId={knowledgeBase?.id ?? null} />
         </TabsContent>
       </Tabs>
       <Sheet open={debugPanelOpen} onOpenChange={setDebugPanelOpen}>
