@@ -73,9 +73,15 @@ func TestEvaluationRunDetailsAndCSVFormulaSafety(t *testing.T) {
 	if _, err := EvaluationDetails(actor, 9, run.ID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := EvaluationDetails(actor, 10, run.ID); err == nil {
+		t.Fatal("cross-base historical run access was allowed")
+	}
 	export := models.RAGEvalExport{KnowledgeBaseID: 9, RunID: run.ID}
 	if err := db.Create(&export).Error; err != nil {
 		t.Fatal(err)
+	}
+	if _, err := DownloadEvaluationExport(actor, 10, export.ID); err == nil {
+		t.Fatal("cross-base historical export access was allowed")
 	}
 	csv, err := DownloadEvaluationExport(actor, 9, export.ID)
 	if err != nil {
