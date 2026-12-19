@@ -188,6 +188,7 @@ func (s *answer) DebugAnswer(ctx context.Context, req request.KnowledgeAnswerReq
 	}
 
 	return &response.KnowledgeAnswerResponse{
+		ContextHits:      contextResults,
 		Question:         req.Question,
 		Answer:           answer,
 		AnswerStatus:     int(answerStatus),

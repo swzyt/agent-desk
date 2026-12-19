@@ -546,3 +546,11 @@ tool.graph.prepareTicketDraft.param.issue: "The issue or error message the user 
 tool.graph.prepareTicketDraft.param.impact: "Impact scope, such as unable to sign in, unable to place an order, or business interruption."
 tool.graph.prepareTicketDraft.param.expectedOutcome: "The user's expected outcome or request."
 tool.graph.prepareTicketDraft.param.currentAttempt: "Current attempted troubleshooting steps. Optional."
+
+error.eval_grant: "Select a valid knowledge base, user and role."
+
+error.eval_grant_save: "The access change could not be saved."
+error.eval_sample: "Enter a question. Positive samples require targets in this base and negative samples require none."
+error.eval_storage: "Could not save or load the evaluation."
+error.eval_empty: "Add at least one sample before starting an evaluation."
+error.eval_review: "Select a sample and complete the required judgments before confirming the review."

@@ -546,3 +546,11 @@ tool.graph.prepareTicketDraft.param.issue: "用户正在遇到的问题或报错
 tool.graph.prepareTicketDraft.param.impact: "影响范围，例如无法登录、无法下单或业务中断。"
 tool.graph.prepareTicketDraft.param.expectedOutcome: "用户期望的处理结果或诉求。"
 tool.graph.prepareTicketDraft.param.currentAttempt: "当前已尝试过的处理步骤，可选。"
+
+error.eval_grant: "请选择有效的知识库、用户和角色。"
+
+error.eval_grant_save: "保存知识库授权失败。"
+error.eval_sample: "请填写问题。正例须标注本库的召回目标，负例须留空。"
+error.eval_storage: "保存或读取评测失败。"
+error.eval_empty: "请先添加评测样本。"
+error.eval_review: "请选择样本并填写必要的判断结果，再确认复核。"

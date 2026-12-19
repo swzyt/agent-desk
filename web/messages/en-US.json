@@ -2083,7 +2083,7 @@
     "resumeCompleted": "Resume completed",
     "resumeReply": "Resume Reply"
   },
-  "knowledge": {
+  "knowledge":   {
     "document": "Documents",
     "faq": "FAQ",
     "retrieveLogs": "Retrieval Logs",
@@ -2406,7 +2406,30 @@
     "debugAnswer": "Debug Answer",
     "answerResult": "Answer Result",
     "searchHits": "Search Hits",
-    "hitsSummary": "{count} hits · {latency}ms"
+    "hitsSummary": "{count} hits · {latency}ms",
+    "evaluation": "Retrieval Evaluation",
+    "evaluationRun": "Run Evaluation",
+    "evaluationRefresh": "Refresh evaluation",
+    "evaluationCases": "Evaluation samples",
+    "evaluationNoRuns": "No evaluation runs yet.",
+    "evaluationNoCases": "There are no samples. Add samples through the API first.",
+    "evaluationStart": "Run evaluation",
+    "evaluationRunning": "Running…",
+    "evaluationRunSuccess": "Evaluation run completed.",
+    "evaluationRunFailed": "Could not run evaluation.",
+    "evaluationLoadFailed": "Could not load evaluation runs.",
+    "evaluationDetails": "View details",
+    "evaluationExport": "Create CSV",
+    "evaluationExporting": "Creating…",
+    "evaluationExportFailed": "Could not create the evaluation export.",
+    "evaluationQuestion": "Question",
+    "evaluationExpected": "Expected answer",
+    "evaluationAnswer": "Generated answer",
+    "evaluationHit5": "Hit@5",
+    "evaluationFailed": "Failed",
+    "evaluationCasesCount": "{count} samples",
+    "evaluationStatus": "Status",
+    "evaluationDate": "Started"
   },
   "scaffold": {
     "moduleBoard": "Module Delivery Board",

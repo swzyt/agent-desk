@@ -2281,6 +2281,18 @@ export async function exportKnowledgeFAQs(knowledgeBaseId: number) {
   downloadBlob(result.blob, result.filename || `knowledge-faq-${knowledgeBaseId}.xlsx`)
 }
 
+export type KnowledgeEvaluationMetrics = { recall3: { passed: number; total: number }; recall5: { passed: number; total: number }; effectiveRecall: { passed: number; total: number }; negativeEmptyCorrect: { passed: number; total: number }; gateAccuracy: { passed: number; total: number }; consistency: { passed: number; total: number }; positiveCount: number; pending: number; failures: number; mrr5: number; ndcg5: number; p50Ms?: number; p95Ms?: number; p99Ms?: number }
+export type KnowledgeEvaluationReport = { id: number; status: string; startedAt?: string; metrics: KnowledgeEvaluationMetrics }
+export type KnowledgeEvaluationDetail = { caseId: number; question: string; expectedAnswer: string; answer: string; context: { chunkId: number; documentTitle: string; faqQuestion: string; content: string; score: number }[]; observation: { failed: boolean; ranking: { hitAt5: boolean } } }
+export function fetchKnowledgeEvaluationReports(id: number) { return request<KnowledgeEvaluationReport[]>(`/api/dashboard/knowledge-base/${id}/evaluation/summary`) }
+export function runKnowledgeEvaluation(id: number) { return request<number>(`/api/dashboard/knowledge-base/${id}/evaluation/run/create`, { method: "POST" }) }
+export function fetchKnowledgeEvaluationDetails(id: number, runId: number) { return request<KnowledgeEvaluationDetail[]>(`/api/dashboard/knowledge-base/${id}/evaluation/run/${runId}/detail`) }
+export function createKnowledgeEvaluationExport(id: number, runId: number) { return request<number>(`/api/dashboard/knowledge-base/${id}/evaluation/run/${runId}/export`, { method: "POST" }) }
+export async function downloadKnowledgeEvaluationExport(id: number, exportId: number) {
+  const result = await requestBlob(`/api/dashboard/knowledge-base/${id}/evaluation/export/${exportId}/download`)
+  downloadBlob(result.blob, result.filename || `knowledge-evaluation-${id}.csv`)
+}
+
 export function importKnowledgeFAQs(payload: {
   knowledgeBaseId: number
   mode: KnowledgeFAQImportMode

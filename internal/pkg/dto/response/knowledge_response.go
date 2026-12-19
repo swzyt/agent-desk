@@ -158,6 +158,7 @@ type KnowledgeSearchResponse struct {
 }
 
 type KnowledgeAnswerResponse struct {
+	ContextHits      []KnowledgeSearchResult `json:"-"`
 	Question         string                  `json:"question"`
 	RewriteQuestion  string                  `json:"rewriteQuestion,omitempty"`
 	Answer           string                  `json:"answer"`
