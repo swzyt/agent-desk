@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { ExternalSearchEditor } from "./external-search-editor"
 import { ContentEditor } from "@/components/content-editor"
 import { OptionCombobox } from "@/components/option-combobox"
 import { ProjectDialog } from "@/components/project-dialog"
@@ -525,19 +526,20 @@ export function AIAgentConfigWorkbench({
           ) : null}
         </div>
       </header>
-      <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 flex-col border-r bg-muted/20 p-4 md:flex">
-          <div className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="flex shrink-0 flex-col border-b bg-muted/20 p-2 md:w-64 md:border-r md:border-b-0 md:p-4">
+          <div className="hidden px-3 pb-2 md:block text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
             {t("aiAgent.columnAiConfig")}
           </div>
-          <nav className="space-y-1">
+          <nav aria-label={t("aiAgent.columnAiConfig")} className="grid grid-cols-2 gap-1 md:grid-cols-1">
             {sections.map((section, index) => (
               <button
                 key={section.key}
                 type="button"
+                aria-current={activeSection === section.key ? "true" : undefined}
                 onClick={() => setActiveSection(section.key)}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
+                  "flex w-full items-center gap-2 rounded-md px-2 py-1.5 md:gap-3 md:px-3 md:py-2.5 text-left text-sm transition-colors",
                   activeSection === section.key
                     ? "bg-primary/5 font-medium text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -552,13 +554,13 @@ export function AIAgentConfigWorkbench({
                   {section.icon}
                 </span>
                 <span className="flex-1">{section.title}</span>
-                <span className="text-xs tabular-nums text-muted-foreground">
+                <span className="hidden md:inline text-xs tabular-nums text-muted-foreground">
                   {String(index + 1).padStart(2, "0")}
                 </span>
               </button>
             ))}
           </nav>
-          <div className="mt-auto flex items-center justify-between rounded-lg border bg-background p-3 text-xs">
+          <div className="mt-auto hidden items-center justify-between rounded-lg border md:flex bg-background p-3 text-xs">
             <span className="text-muted-foreground">{t("common.status")}</span>
             <span className={agentPublished ? "font-medium text-emerald-600" : "font-medium text-amber-600"}>
               {agentPublished ? t("aiAgent.published") : agent ? t("aiAgent.unpublished") : t("aiAgent.notCreated")}
@@ -657,6 +659,7 @@ export function AIAgentConfigWorkbench({
               </div>
             ) : null}
 
+            {activeSection === "capability" && currentAgentId && <ExternalSearchEditor key={currentAgentId} agentId={currentAgentId} />}
             {activeSection === "capability" ? (
               <div className="space-y-10">
                 <FormSection

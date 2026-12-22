@@ -314,6 +314,8 @@ func registerDashboardAgentTeamScheduleRoutes(group *gin.RouterGroup) {
 }
 
 func registerDashboardAIAgentRoutes(group *gin.RouterGroup) {
+	group.GET("/external_search", dashboard.AIAgentGetExternalSearch)
+	group.POST("/external_search", dashboard.AIAgentPostExternalSearch)
 	group.POST("/publish", dashboard.AIAgentPostPublish)
 	group.POST("/rollback", dashboard.AIAgentPostRollback)
 	group.POST("/rollback_rollout", dashboard.AIAgentPostRollback_rollout)
