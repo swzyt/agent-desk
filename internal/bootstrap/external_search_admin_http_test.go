@@ -1,11 +1,11 @@
 package bootstrap
 
 import (
-	"agent-desk/internal/handlers/dashboard"
 	"agent-desk/internal/models"
 	"agent-desk/internal/pkg/constants"
 	"agent-desk/internal/pkg/dto"
 	"agent-desk/internal/pkg/enums"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -38,22 +38,13 @@ func TestExternalSearchAdminHTTPPostGetIsolation(t *testing.T) {
 	router := gin.New()
 	var currentPrincipal *dto.AuthPrincipal
 	router.Use(func(ctx *gin.Context) { ctx.Set("authPrincipal", currentPrincipal); ctx.Next() })
-	// The test middleware below supplies a principal per request without creating login credentials.
-	router.GET("/api/dashboard/ai-agent/external_search", func(ctx *gin.Context) {
-		dashboard.AIAgentGetExternalSearch(ctx)
-	})
-	router.POST("/api/dashboard/ai-agent/external_search", func(ctx *gin.Context) {
-		dashboard.AIAgentPostExternalSearch(ctx)
-	})
+	registerDashboardAIAgentRoutes(router.Group("/api/dashboard/ai-agent"))
 	request := func(method, path, body string, principal *dto.AuthPrincipal) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
 		currentPrincipal = principal
-		c, _ := gin.CreateTestContext(w)
-		c.Request = r
-		c.Set("principal", principal)
-		router.HandleContext(c)
+		router.ServeHTTP(w, r)
 		return w
 	}
 	admin := &dto.AuthPrincipal{UserID: 1, Roles: []string{constants.RoleCodeAdmin}}
@@ -74,8 +65,40 @@ func TestExternalSearchAdminHTTPPostGetIsolation(t *testing.T) {
 	if strings.Contains(w.Body.String(), "apiKey") || strings.Contains(w.Body.String(), "secret") || strings.Contains(w.Body.String(), "token") {
 		t.Fatalf("sensitive field leaked: %s", w.Body.String())
 	}
-	member := &dto.AuthPrincipal{UserID: 8, Permissions: []string{constants.PermissionAIAgentView.Code}}
-	if w := request(http.MethodGet, "/api/dashboard/ai-agent/external_search?agent_id="+id, "", member); strings.Contains(w.Body.String(), `"success":true`) {
-		t.Fatal("unrelated member unexpectedly read agent policy")
+	const endpoint = "/api/dashboard/ai-agent/external_search"
+	check := func(method, path, payload string, principal *dto.AuthPrincipal, allowed bool) {
+		t.Helper()
+		result := request(method, path, payload, principal)
+		var envelope struct {
+			Success   bool
+			ErrorCode int
+		}
+		if json.Unmarshal(result.Body.Bytes(), &envelope) != nil || envelope.Success != allowed || (!allowed && envelope.ErrorCode == 0) {
+			t.Fatalf("%s %s: unexpected response for principal %d", method, path, principal.UserID)
+		}
 	}
+	owner := &dto.AuthPrincipal{UserID: 7}
+	check(http.MethodGet, endpoint+"?agent_id="+id, "", owner, true)
+	update := strings.Replace(body, `"version":0`, `"version":1`, 1)
+	check(http.MethodPost, endpoint, update, owner, true)
+	for _, tenant := range []int64{11, 12} {
+		other := models.AIAgent{Name: "other", Status: enums.StatusOk}
+		if err := db.Create(&other).Error; err != nil {
+			t.Fatal(err)
+		}
+		otherID := strconv.FormatInt(other.ID, 10)
+		payload := strings.NewReplacer(`"scope_id":`+id+",", `"scope_id":`+otherID+",", `"tenant_id":11`, `"tenant_id":`+strconv.FormatInt(tenant, 10), `"owner_id":7`, `"owner_id":9`).Replace(body)
+		check(http.MethodPost, endpoint, payload, admin, true)
+		check(http.MethodGet, endpoint+"?agent_id="+otherID, "", owner, false)
+		check(http.MethodPost, endpoint, strings.Replace(payload, `"version":0`, `"version":1`, 1), owner, false)
+	}
+	member := &dto.AuthPrincipal{UserID: 8}
+	if err := db.Create(&models.OrganizationMember{OrganizationID: 11, UserID: 8, Role: "MEMBER", Status: enums.StatusOk}).Error; err != nil {
+		t.Fatal(err)
+	}
+	check(http.MethodGet, endpoint+"?agent_id="+id, "", member, false)
+	check(http.MethodPost, endpoint, strings.Replace(body, `"version":0`, `"version":2`, 1), member, false)
+	member.Permissions = []string{constants.PermissionAIAgentView.Code}
+	check(http.MethodGet, endpoint+"?agent_id="+id, "", member, true)
+	check(http.MethodGet, endpoint+"?agent_id=3", "", member, false)
 }

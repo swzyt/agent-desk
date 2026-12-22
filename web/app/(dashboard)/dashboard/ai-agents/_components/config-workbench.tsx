@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { ExternalSearchEditor } from "./external-search-editor"
 import { ContentEditor } from "@/components/content-editor"
 import { OptionCombobox } from "@/components/option-combobox"
 import { ProjectDialog } from "@/components/project-dialog"
@@ -657,6 +658,7 @@ export function AIAgentConfigWorkbench({
               </div>
             ) : null}
 
+            {activeSection === "capability" && currentAgentId && <ExternalSearchEditor key={currentAgentId} agentId={currentAgentId} />}
             {activeSection === "capability" ? (
               <div className="space-y-10">
                 <FormSection

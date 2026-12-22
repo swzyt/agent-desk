@@ -1032,13 +1032,13 @@ export type AIAgentExternalSearchSettings = {
   external_search: {
     enabled?: boolean
     force_disabled?: boolean
-    providers: { name: string; weight: number; price_per_query: number }[]
+    providers: { name: string; weight: number; price_per_query: number }[] | null
     max_queries_per_response?: number
-    allowed_domains: string[]
-    blocked_domains: string[]
-    allowed_users: number[]
-    allowed_scenes: string[]
-    public_keywords: string[]
+    allowed_domains: string[] | null
+    blocked_domains: string[] | null
+    allowed_users: number[] | null
+    allowed_scenes: string[] | null
+    public_keywords: string[] | null
     budget: { daily?: number; monthly?: number }
   }
 }
@@ -1047,6 +1047,13 @@ export function fetchAIAgentExternalSearch(agentId: number) {
   return request<AIAgentExternalSearchSettings>(
     `/api/dashboard/ai-agent/external_search?agent_id=${agentId}`
   )
+}
+
+export function saveAIAgentExternalSearch(settings: Omit<AIAgentExternalSearchSettings, "configured" | "can_edit">) {
+  return request<void>("/api/dashboard/ai-agent/external_search", {
+    method: "POST",
+    body: JSON.stringify(settings),
+  })
 }
 
 export function createAIAgent(payload: CreateAIAgentPayload) {

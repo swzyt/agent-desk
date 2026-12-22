@@ -10,5 +10,5 @@ done
 address=$(docker port "$db" 3306/tcp)
 export EXTERNAL_SEARCH_TEST_MYSQL_DSN="qa:fixture@tcp($address)/qa?parseTime=true"
 go test -tags dev -count=1 ./internal/pkg/externalsearch
-go test -tags dev -count=1 -run '^TestExternalSearchHTTPAnswer$' ./internal/bootstrap
+go test -tags dev -count=1 -run '^TestExternalSearch(HTTPAnswer|AdminHTTPPostGetIsolation)$' ./internal/bootstrap
 go test -tags dev -count=1 -run '^TestExternalSearchMySQLConcurrentAnswers$' ./internal/services
