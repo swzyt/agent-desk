@@ -910,6 +910,7 @@ type KnowledgeDirectory struct {
 
 // KnowledgeDocument 知识文档主表。
 type KnowledgeDocument struct {
+	ExpiresAt       *time.Time                         `gorm:"index"`
 	ID              int64                              `gorm:"primaryKey;autoIncrement"`                          // ID 为文档主键。
 	KnowledgeBaseID int64                              `gorm:"type:bigint;not null;index"`                        // KnowledgeBaseID 为所属知识库ID。
 	DirectoryID     int64                              `gorm:"type:bigint;not null;default:0;index"`              // DirectoryID 为所属知识库内部目录 ID，0 表示根目录。
@@ -926,6 +927,7 @@ type KnowledgeDocument struct {
 
 // KnowledgeFAQ FAQ 条目主表。
 type KnowledgeFAQ struct {
+	ExpiresAt        *time.Time                         `gorm:"index"`
 	ID               int64                              `gorm:"primaryKey;autoIncrement"`                          // ID 为 FAQ 主键。
 	KnowledgeBaseID  int64                              `gorm:"type:bigint;not null;index"`                        // KnowledgeBaseID 为所属 FAQ 知识库 ID。
 	DirectoryID      int64                              `gorm:"type:bigint;not null;default:0;index"`              // DirectoryID 为所属知识库内部目录 ID，0 表示根目录。

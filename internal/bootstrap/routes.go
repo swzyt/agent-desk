@@ -423,6 +423,7 @@ func registerDashboardKnowledgeRetrieveRoutes(group *gin.RouterGroup) {
 
 func registerDashboardKnowledgeRetrieveLogRoutes(group *gin.RouterGroup) {
 	group.GET("/:id", dashboard.KnowledgeRetrieveLogGetBy)
+	group.POST("/feedback", dashboard.KnowledgeRetrieveLogPostFeedback)
 	group.Any("/list", dashboard.KnowledgeRetrieveLogAnyList)
 }
 

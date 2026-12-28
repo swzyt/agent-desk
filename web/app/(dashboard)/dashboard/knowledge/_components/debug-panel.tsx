@@ -24,6 +24,17 @@ type DebugPanelProps = {
   knowledgeBaseId: number | null;
 };
 
+function highlightText(text: string, keywords: string[] = []) {
+  const terms = [...new Set(keywords.map((item) => item.trim()).filter(Boolean))]
+    .sort((left, right) => right.length - left.length)
+    .map((item) => item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (terms.length === 0) return text;
+  const pattern = new RegExp(`(${terms.join("|")})`, "giu");
+  return text.split(pattern).map((part, index) =>
+    terms.some((term) => new RegExp(`^${term}$`, "iu").test(part)) ? <mark key={index}>{part}</mark> : part,
+  );
+}
+
 export function DebugPanel({ knowledgeBaseId }: DebugPanelProps) {
   const t = useI18n();
   const [question, setQuestion] = useState("");
@@ -200,7 +211,7 @@ export function DebugPanel({ knowledgeBaseId }: DebugPanelProps) {
                       {item.sectionPath || item.title || `Chunk #${item.chunkNo}`}
                     </div>
                     <div className="mt-2 text-xs leading-5 text-muted-foreground whitespace-pre-wrap">
-                      {item.content}
+                      {highlightText(item.content, item.keywords)}
                     </div>
                   </div>
                 ))}
