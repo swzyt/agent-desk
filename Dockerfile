@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1.7
-
 FROM node:24-alpine AS flowgram-editor-builder
 WORKDIR /src/flowgram-editor
 

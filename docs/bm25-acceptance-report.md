@@ -26,3 +26,13 @@
 - 本机没有 `agent-desk-bm25:local` 镜像，且当前没有可用登录态、模型 API 和初始化数据库，未启动完整 Compose 服务或执行真实客服问答。
 - `docker-compose.bm25.yml` 必须与 `docker-compose.yml` 一起传给 Compose。单独执行失败是文件使用方式限制，未修改该覆盖文件。
 - 真实模型不可用时，单元测试和静态路径验证只能覆盖 BM25、向量分支、排序、关键词高亮和反馈幂等实现，无法证明线上模型生成质量或 HTTP P95。
+
+## 12 月 28 日隔离环境复测
+
+在 e1ccd9f8 的应用源码上使用 Node 24.23.0，运行 `cd web && corepack pnpm build` 生成真实 Next.js 静态产物。`corepack pnpm typecheck`、根目录 `go test ./...` 和 FAQ Excel 导入导出服务测试通过。全仓 `corepack pnpm lint` 报告 86 个错误和 13061 个警告，扫描范围包含内嵌编辑器生成文件。
+
+标准 Compose 构建复现 docker/dockerfile:1.7 元数据 not found。使用 BuildKit 内置 Dockerfile 解析器后进入基础镜像解析，golang:1.26-alpine 同样返回 not found；本地只有 1.24、1.25 镜像。测试使用 `CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /tmp/bally28img/agent-desk ./cmd/server`，再通过 FROM scratch、COPY 和 ENTRYPOINT 打包静态二进制。使用 docker buildx build --load 导入后，Compose 以 --no-build --pull never 启动项目 bally28，使用独立网络和卷，MySQL 和 Qdrant 仅在项目网络可达。本机入口为 http://127.0.0.1:19385/ 。
+
+通过认证 HTTP 创建专用知识库，在其 MySQL 表中插入 10000 条合成 FAQ。首次搜索从空内存索引加载全部语料并返回 SKU42 唯一命中，耗时 90.45 ms。之后串行发送 100 次 debug/search 请求，按顺序循环订单、退款、SKU42、发票和空命中词，以升序第 95 个值计算客户端 HTTP P95 为 16.52 ms。数据库修改答案后下一次检索命中新词。未测混合文档语料或异步重建按钮完成时间。
+
+真实反馈 HTTP 请求对同一日志提交两次后数据库只有一条，匿名提交被拒。Playwright Chromium 登录后台，在知识库详情中打开调试面板查询“退款”，页面渲染 5 个 mark。未验证细粒度角色矩阵、标注集 Top3、真实向量模型质量和长期可用性。
