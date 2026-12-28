@@ -242,8 +242,13 @@ func (s *index) RebuildKnowledgeBaseIndex(ctx context.Context, knowledgeBaseID i
 	}
 
 	if lexicalMode() {
+		started := time.Now()
 		lexicalBases.Delete(knowledgeBaseID)
-		return refreshLexical(ctx, *knowledgeBase)
+		if err := refreshLexical(ctx, *knowledgeBase); err != nil {
+			return err
+		}
+		slog.Info("BM25 rebuild completed", "knowledge_base_id", knowledgeBaseID, "duration_ms", time.Since(started).Milliseconds())
+		return nil
 	}
 
 	if err := s.resetKnowledgeBaseIndexStorage(ctx, knowledgeBaseID); err != nil {

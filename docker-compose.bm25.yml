@@ -1,6 +1,9 @@
 name: agent-desk-bm25
 services:
   agent-desk:
+    build:
+      args:
+        BASE_IMAGE_PREFIX: "${BASE_IMAGE_PREFIX:-}"
     image: agent-desk-bm25:local
     ports: !override
       - "127.0.0.1:${BM25_PORT:-18083}:8083"

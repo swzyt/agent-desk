@@ -36,3 +36,16 @@
 通过认证 HTTP 创建专用知识库，在其 MySQL 表中插入 10000 条合成 FAQ。首次搜索从空内存索引加载全部语料并返回 SKU42 唯一命中，耗时 90.45 ms。之后串行发送 100 次 debug/search 请求，按顺序循环订单、退款、SKU42、发票和空命中词，以升序第 95 个值计算客户端 HTTP P95 为 16.52 ms。数据库修改答案后下一次检索命中新词。未测混合文档语料或异步重建按钮完成时间。
 
 真实反馈 HTTP 请求对同一日志提交两次后数据库只有一条，匿名提交被拒。Playwright Chromium 登录后台，在知识库详情中打开调试面板查询“退款”，页面渲染 5 个 mark。未验证细粒度角色矩阵、标注集 Top3、真实向量模型质量和长期可用性。
+## 标准 Compose 验收
+
+官方镜像清单包含 golang:1.26-alpine。Docker Hub 在当前 BuildKit 网络返回 not found，DaoCloud 镜像源返回 linux/arm64 对应的清单。Dockerfile 支持可选 BASE_IMAGE_PREFIX。标准多阶段构建、MySQL、Qdrant 和应用启动全部成功，首页 HTTP 200，本机测试入口 http://127.0.0.1:19386/ 。
+
+```sh
+BASE_IMAGE_PREFIX=docker.m.daocloud.io/library/ BM25_PORT=19386 docker compose -p bally28standard -f docker-compose.yml -f docker-compose.bm25.yml up -d --build
+```
+
+本机额外指定 DOCKER_CONTEXT=kiri 和独立 DOCKER_CONFIG，复用当前 cli-plugins、contexts、buildx 目录，避免缺失 docker-credential-osxkeychain 影响公开镜像匿名获取。
+
+通过后台重建 API 依次提交两个知识库，共 5000 条 FAQ 和 5000 篇 Markdown 文档。后台完成日志分别记录 69 ms 和 114 ms。从第一个 HTTP 请求到确认两个完成日志的总时长上界为 183.1 ms。跨库查询返回 10 个命中，包含两种来源。独立 FAQ 环境此前实测 100 次 HTTP 请求 P95 16.52 ms。
+
+go test ./... 通过。兼容开关回归覆盖空值、vector、未知值和 bm25。Node 24 与 Corepack pnpm 构建和类型检查通过。基线 e3d4c10e 及当前分支在相同生成资源下均有 86 个 ESLint 错误，其中 78 个来自生成的编辑器文件。两个变更的前端文件单独执行 ESLint 通过。真实向量模型质量、标注集 Top3 提升和长期可用性仍待验证。
